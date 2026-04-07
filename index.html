@@ -810,6 +810,65 @@ body {
 }
 .admin-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 900px) { .admin-row { grid-template-columns: 1fr; } }
+
+/* ============================================
+   SLOTS MACHINE
+   ============================================ */
+.slot-reel {
+  width: 100px; height: 100px;
+  background: linear-gradient(180deg, #1a1a2e 0%, #0d0d1a 100%);
+  border: 3px solid rgba(255,215,0,0.25);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 52px;
+  transition: all 0.1s;
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+}
+.slot-reel.spinning {
+  animation: slotSpin 0.1s linear infinite;
+  filter: blur(2px);
+}
+@keyframes slotSpin {
+  0% { transform: translateY(-3px); }
+  50% { transform: translateY(3px); }
+  100% { transform: translateY(-3px); }
+}
+.slot-reel.winner {
+  border-color: var(--gold);
+  box-shadow: 0 0 20px rgba(255,215,0,0.4), inset 0 0 20px rgba(255,215,0,0.1);
+  animation: pulse 0.5s ease 3;
+}
+.slot-bet-btn.active, .bj-bet-btn.active {
+  border-color: var(--gold) !important;
+  color: var(--gold) !important;
+  background: rgba(255,215,0,0.1) !important;
+}
+
+/* ============================================
+   BLACKJACK CARDS
+   ============================================ */
+.bj-card {
+  width: 60px; height: 84px;
+  background: white;
+  border-radius: 8px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  font-weight: 700;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+  animation: dealCard 0.3s ease;
+}
+.bj-card .bj-rank { font-size: 18px; }
+.bj-card .bj-suit { font-size: 22px; }
+.bj-card.red { color: #e74c3c; }
+.bj-card.black { color: #2c3e50; }
+.bj-card.face-down {
+  background: linear-gradient(135deg, #1a3a6b, #0d2452);
+  border: 2px solid #2a4a8b;
+  color: transparent;
+}
+.bj-card.face-down::after {
+  content: '🂠'; font-size: 30px; filter: brightness(0.7);
+}
 </style>
 </head>
 <body>
@@ -868,29 +927,29 @@ body {
           </div>
         </div>
       </div>
-      <!-- Slots - Coming soon -->
-      <div class="game-card" style="opacity:0.5;cursor:default;">
+      <!-- Slots -->
+      <div class="game-card" onclick="showPage('slots');playSfx('click');">
         <div class="card-image slots">🎰</div>
-        <span class="card-badge coming">即将上线</span>
+        <span class="card-badge live"><span class="online-dot"></span>LIVE</span>
         <div class="card-body">
           <h3>老虎机</h3>
-          <p>经典3轴 & 视频5轴老虎机，超高倍率奖金等你来拿。</p>
+          <p>经典3轴老虎机，7种符号组合，最高100倍奖金！</p>
           <div class="card-meta">
-            <span>-- 在玩</span>
-            <span>开发中</span>
+            <span><span class="online-dot"></span>158 在玩</span>
+            <span>下注 100 起</span>
           </div>
         </div>
       </div>
-      <!-- Blackjack - Coming soon -->
-      <div class="game-card" style="opacity:0.5;cursor:default;">
+      <!-- Blackjack -->
+      <div class="game-card" onclick="showPage('blackjack');playSfx('click');">
         <div class="card-image blackjack">🂡</div>
-        <span class="card-badge coming">即将上线</span>
+        <span class="card-badge live"><span class="online-dot"></span>LIVE</span>
         <div class="card-body">
           <h3>21点</h3>
           <p>经典Blackjack，用最佳策略击败庄家，争取21点！</p>
           <div class="card-meta">
-            <span>-- 在玩</span>
-            <span>开发中</span>
+            <span><span class="online-dot"></span>93 在玩</span>
+            <span>下注 100 起</span>
           </div>
         </div>
       </div>
@@ -1094,6 +1153,106 @@ body {
       </div>
       <button class="btn btn-green" onclick="playerAction('raise')">📈 加注</button>
       <button class="btn btn-gold" onclick="playerAction('allin')">🔥 All In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SLOTS PAGE ====== -->
+<div id="page-slots" class="page">
+  <div style="max-width:600px;margin:0 auto;padding:30px 24px 60px;text-align:center;" class="animate-in">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <button class="btn btn-outline" onclick="showPage('lobby')">← 大厅</button>
+      <h2>🎰 经典老虎机</h2>
+      <div style="color:var(--gold);font-weight:700;">余额: <span id="slots-balance">0</span></div>
+    </div>
+    <!-- Slot Machine -->
+    <div style="background:var(--dark-card);border:2px solid rgba(255,215,0,0.15);border-radius:20px;padding:30px;margin-bottom:20px;">
+      <!-- Reels -->
+      <div style="display:flex;justify-content:center;gap:12px;margin-bottom:24px;">
+        <div class="slot-reel" id="reel-0">🍒</div>
+        <div class="slot-reel" id="reel-1">⭐</div>
+        <div class="slot-reel" id="reel-2">🍒</div>
+      </div>
+      <!-- Win line -->
+      <div id="slots-result" style="min-height:36px;font-size:18px;font-weight:700;margin-bottom:16px;color:var(--text-muted);">
+        点击 SPIN 开始！
+      </div>
+      <!-- Bet controls -->
+      <div style="display:flex;justify-content:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+        <button class="btn btn-outline slot-bet-btn active" onclick="setSlotBet(100,this)">100</button>
+        <button class="btn btn-outline slot-bet-btn" onclick="setSlotBet(200,this)">200</button>
+        <button class="btn btn-outline slot-bet-btn" onclick="setSlotBet(500,this)">500</button>
+        <button class="btn btn-outline slot-bet-btn" onclick="setSlotBet(1000,this)">1000</button>
+      </div>
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">当前下注: <span id="slots-bet-display" style="color:var(--gold);font-weight:700;">100</span></div>
+      <!-- Spin button -->
+      <button class="btn btn-gold" id="btn-spin" onclick="spinSlots()" style="width:200px;height:56px;font-size:20px;justify-content:center;border-radius:28px;">
+        🎰 SPIN
+      </button>
+    </div>
+    <!-- Paytable -->
+    <div style="background:var(--dark-card);border-radius:14px;padding:20px;text-align:left;">
+      <h3 style="font-size:14px;margin-bottom:12px;color:var(--gold);">📋 赔率表</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;">
+        <span>💎💎💎 — <span style="color:#2ecc71;font-weight:700;">x100</span></span>
+        <span>7️⃣7️⃣7️⃣ — <span style="color:#2ecc71;font-weight:700;">x50</span></span>
+        <span>🍀🍀🍀 — <span style="color:#2ecc71;font-weight:700;">x25</span></span>
+        <span>⭐⭐⭐ — <span style="color:#2ecc71;font-weight:700;">x15</span></span>
+        <span>🍇🍇🍇 — <span style="color:#2ecc71;font-weight:700;">x10</span></span>
+        <span>🍊🍊🍊 — <span style="color:#2ecc71;font-weight:700;">x5</span></span>
+        <span>🍒🍒🍒 — <span style="color:#2ecc71;font-weight:700;">x3</span></span>
+        <span>任意两个相同 — <span style="color:#f1c40f;font-weight:700;">x1.5</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== BLACKJACK PAGE ====== -->
+<div id="page-blackjack" class="page">
+  <div style="max-width:700px;margin:0 auto;padding:30px 24px 60px;" class="animate-in">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <button class="btn btn-outline" onclick="showPage('lobby')">← 大厅</button>
+      <h2>🂡 21点 Blackjack</h2>
+      <div style="color:var(--gold);font-weight:700;">余额: <span id="bj-balance">0</span></div>
+    </div>
+    <!-- Betting phase -->
+    <div id="bj-bet-phase" style="background:var(--dark-card);border-radius:20px;padding:30px;text-align:center;">
+      <h3 style="margin-bottom:16px;">💰 下注</h3>
+      <div style="display:flex;justify-content:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+        <button class="btn btn-outline bj-bet-btn active" onclick="setBjBet(100,this)">100</button>
+        <button class="btn btn-outline bj-bet-btn" onclick="setBjBet(200,this)">200</button>
+        <button class="btn btn-outline bj-bet-btn" onclick="setBjBet(500,this)">500</button>
+        <button class="btn btn-outline bj-bet-btn" onclick="setBjBet(1000,this)">1000</button>
+      </div>
+      <div style="font-size:14px;color:var(--text-muted);margin-bottom:20px;">当前下注: <span id="bj-bet-display" style="color:var(--gold);font-weight:700;">100</span></div>
+      <button class="btn btn-gold" onclick="startBlackjack()" style="font-size:18px;padding:14px 40px;">🃏 发牌</button>
+    </div>
+    <!-- Game phase -->
+    <div id="bj-game-phase" style="display:none;">
+      <!-- Dealer -->
+      <div style="background:var(--dark-card);border-radius:16px;padding:20px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-weight:700;">🤵 庄家</span>
+          <span style="color:var(--gold);font-weight:700;" id="bj-dealer-score">0</span>
+        </div>
+        <div id="bj-dealer-cards" style="display:flex;gap:8px;min-height:80px;flex-wrap:wrap;"></div>
+      </div>
+      <!-- Player -->
+      <div style="background:var(--dark-card);border:2px solid rgba(255,215,0,0.15);border-radius:16px;padding:20px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-weight:700;">😎 你的手牌</span>
+          <span style="color:var(--gold);font-weight:700;" id="bj-player-score">0</span>
+        </div>
+        <div id="bj-player-cards" style="display:flex;gap:8px;min-height:80px;flex-wrap:wrap;"></div>
+      </div>
+      <!-- Actions -->
+      <div id="bj-actions" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-green" onclick="bjHit()" id="bj-btn-hit">🃏 要牌 Hit</button>
+        <button class="btn btn-blue" onclick="bjStand()" id="bj-btn-stand">✋ 停牌 Stand</button>
+        <button class="btn btn-gold" onclick="bjDouble()" id="bj-btn-double">💰 加倍 Double</button>
+      </div>
+      <!-- Result -->
+      <div id="bj-result" style="text-align:center;margin-top:16px;min-height:40px;"></div>
     </div>
   </div>
 </div>
@@ -3147,6 +3306,397 @@ function onTimerExpired(isHero) {
     runBotActions();
   }
 }
+
+/* ==============================================
+   SLOTS MACHINE GAME
+   ============================================== */
+const SLOT_SYMBOLS = ['🍒','🍊','🍇','⭐','🍀','7️⃣','💎'];
+const SLOT_PAYOUTS = {
+  '💎💎💎': 100, '7️⃣7️⃣7️⃣': 50, '🍀🍀🍀': 25,
+  '⭐⭐⭐': 15, '🍇🍇🍇': 10, '🍊🍊🍊': 5, '🍒🍒🍒': 3,
+};
+let slotBet = 100;
+let slotSpinning = false;
+
+function setSlotBet(amount, el) {
+  slotBet = amount;
+  document.querySelectorAll('.slot-bet-btn').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('slots-bet-display').textContent = amount;
+  playSfx('click');
+}
+
+function updateSlotsBalance() {
+  document.getElementById('slots-balance').textContent = state.balance.toLocaleString();
+}
+
+function spinSlots() {
+  if (slotSpinning) return;
+  if (state.balance < slotBet) {
+    showToast('❌ 余额不足！请充值');
+    return;
+  }
+  slotSpinning = true;
+  updateBalance(state.balance - slotBet);
+  updateSlotsBalance();
+
+  const reels = [
+    document.getElementById('reel-0'),
+    document.getElementById('reel-1'),
+    document.getElementById('reel-2'),
+  ];
+  const resultEl = document.getElementById('slots-result');
+  resultEl.textContent = '旋转中...';
+  resultEl.style.color = 'var(--text-muted)';
+
+  // Remove winner class
+  reels.forEach(r => { r.classList.remove('winner'); r.classList.add('spinning'); });
+  playSfx('chip');
+
+  // House edge: control outcome via weighted random
+  const results = [];
+  for (let i = 0; i < 3; i++) {
+    // Weight: common symbols more likely
+    const weights = [25, 20, 18, 14, 10, 8, 5]; // 🍒 most common, 💎 rarest
+    const totalW = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * totalW;
+    let idx = 0;
+    for (let w = 0; w < weights.length; w++) {
+      r -= weights[w];
+      if (r <= 0) { idx = w; break; }
+    }
+    results.push(SLOT_SYMBOLS[idx]);
+  }
+
+  // Animate reels stopping one by one
+  const stopTimes = [600, 1000, 1400];
+  reels.forEach((reel, i) => {
+    // Fast cycle during spin
+    const cycleInterval = setInterval(() => {
+      reel.textContent = SLOT_SYMBOLS[Math.floor(Math.random() * SLOT_SYMBOLS.length)];
+    }, 80);
+
+    setTimeout(() => {
+      clearInterval(cycleInterval);
+      reel.textContent = results[i];
+      reel.classList.remove('spinning');
+      playSfx('card');
+
+      // After last reel stops, check win
+      if (i === 2) {
+        setTimeout(() => checkSlotWin(results, reels, resultEl), 200);
+      }
+    }, stopTimes[i]);
+  });
+}
+
+function checkSlotWin(results, reels, resultEl) {
+  const key = results.join('');
+  let multiplier = 0;
+  let winType = '';
+
+  // Three of a kind
+  if (results[0] === results[1] && results[1] === results[2]) {
+    multiplier = SLOT_PAYOUTS[key] || 3;
+    winType = `${results[0]}${results[1]}${results[2]} 三连！`;
+  }
+  // Two of a kind
+  else if (results[0] === results[1] || results[1] === results[2] || results[0] === results[2]) {
+    multiplier = 1.5;
+    winType = '两个相同！';
+  }
+
+  if (multiplier > 0) {
+    const winAmount = Math.floor(slotBet * multiplier);
+    updateBalance(state.balance + winAmount);
+    updateSlotsBalance();
+    resultEl.innerHTML = `🎉 ${winType} <span style="color:#2ecc71;">+${winAmount.toLocaleString()}</span> (x${multiplier})`;
+    resultEl.style.color = 'var(--gold)';
+    reels.forEach(r => r.classList.add('winner'));
+    playSfx('win');
+
+    // Record for platform stats
+    const rake = Math.floor(winAmount * houseConfig.rakePct / 200); // Lower rake for slots
+    platformStats.totalRake += rake;
+    platformStats.platformProfit -= (winAmount - slotBet - rake);
+    platformStats.totalHands++;
+    platformStats.totalPotVolume += slotBet;
+  } else {
+    resultEl.textContent = '😔 没中，再来一次！';
+    resultEl.style.color = 'var(--text-muted)';
+    playSfx('lose');
+
+    // All lost bet goes to platform
+    platformStats.platformProfit += slotBet;
+    platformStats.totalHands++;
+    platformStats.totalPotVolume += slotBet;
+  }
+
+  slotSpinning = false;
+}
+
+/* ==============================================
+   BLACKJACK GAME
+   ============================================== */
+let bjState = {
+  deck: [],
+  playerHand: [],
+  dealerHand: [],
+  bet: 100,
+  gameActive: false,
+  doubled: false,
+};
+
+function setBjBet(amount, el) {
+  bjState.bet = amount;
+  document.querySelectorAll('.bj-bet-btn').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('bj-bet-display').textContent = amount;
+  playSfx('click');
+}
+
+function updateBjBalance() {
+  document.getElementById('bj-balance').textContent = state.balance.toLocaleString();
+}
+
+function bjCreateDeck() {
+  const deck = [];
+  for (const s of SUITS) for (const r of RANKS) deck.push({ rank: r, suit: s });
+  // Shuffle
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function bjCardValue(card) {
+  if (['J', 'Q', 'K'].includes(card.rank)) return 10;
+  if (card.rank === 'A') return 11;
+  return parseInt(card.rank);
+}
+
+function bjHandValue(hand) {
+  let total = 0;
+  let aces = 0;
+  for (const c of hand) {
+    total += bjCardValue(c);
+    if (c.rank === 'A') aces++;
+  }
+  while (total > 21 && aces > 0) {
+    total -= 10;
+    aces--;
+  }
+  return total;
+}
+
+function renderBjCard(card, faceDown) {
+  if (faceDown) {
+    return '<div class="bj-card face-down"></div>';
+  }
+  const color = SUIT_COLOR[card.suit];
+  return `<div class="bj-card ${color}">
+    <div class="bj-rank">${card.rank}</div>
+    <div class="bj-suit">${card.suit}</div>
+  </div>`;
+}
+
+function renderBjHands(showDealerHole) {
+  // Player
+  const playerCards = document.getElementById('bj-player-cards');
+  playerCards.innerHTML = bjState.playerHand.map(c => renderBjCard(c, false)).join('');
+  document.getElementById('bj-player-score').textContent = bjHandValue(bjState.playerHand);
+
+  // Dealer
+  const dealerCards = document.getElementById('bj-dealer-cards');
+  dealerCards.innerHTML = bjState.dealerHand.map((c, i) => {
+    if (i === 1 && !showDealerHole) return renderBjCard(c, true);
+    return renderBjCard(c, false);
+  }).join('');
+
+  if (showDealerHole) {
+    document.getElementById('bj-dealer-score').textContent = bjHandValue(bjState.dealerHand);
+  } else {
+    document.getElementById('bj-dealer-score').textContent = bjCardValue(bjState.dealerHand[0]);
+  }
+}
+
+function startBlackjack() {
+  if (state.balance < bjState.bet) {
+    showToast('❌ 余额不足！请充值');
+    return;
+  }
+  updateBalance(state.balance - bjState.bet);
+  updateBjBalance();
+  bjState.doubled = false;
+
+  bjState.deck = bjCreateDeck();
+  bjState.playerHand = [bjState.deck.pop(), bjState.deck.pop()];
+  bjState.dealerHand = [bjState.deck.pop(), bjState.deck.pop()];
+  bjState.gameActive = true;
+
+  document.getElementById('bj-bet-phase').style.display = 'none';
+  document.getElementById('bj-game-phase').style.display = 'block';
+  document.getElementById('bj-result').innerHTML = '';
+  document.getElementById('bj-actions').style.display = 'flex';
+  document.getElementById('bj-btn-double').classList.remove('btn-disabled');
+
+  renderBjHands(false);
+  playSfx('deal');
+
+  // Check for natural blackjack
+  if (bjHandValue(bjState.playerHand) === 21) {
+    setTimeout(() => bjStand(), 500);
+  }
+}
+
+function bjHit() {
+  if (!bjState.gameActive) return;
+  bjState.playerHand.push(bjState.deck.pop());
+  playSfx('card');
+  // Can't double after hit
+  document.getElementById('bj-btn-double').classList.add('btn-disabled');
+  renderBjHands(false);
+
+  if (bjHandValue(bjState.playerHand) > 21) {
+    bjState.gameActive = false;
+    bjEndGame('bust');
+  } else if (bjHandValue(bjState.playerHand) === 21) {
+    bjStand();
+  }
+}
+
+function bjStand() {
+  if (!bjState.gameActive) return;
+  bjState.gameActive = false;
+  playSfx('check');
+
+  // Reveal dealer hole card
+  renderBjHands(true);
+
+  // Dealer draws to 17
+  function dealerDraw() {
+    if (bjHandValue(bjState.dealerHand) < 17) {
+      bjState.dealerHand.push(bjState.deck.pop());
+      renderBjHands(true);
+      playSfx('card');
+      setTimeout(dealerDraw, 500);
+    } else {
+      // Determine winner
+      const playerVal = bjHandValue(bjState.playerHand);
+      const dealerVal = bjHandValue(bjState.dealerHand);
+      if (dealerVal > 21) bjEndGame('dealer-bust');
+      else if (playerVal > dealerVal) bjEndGame('win');
+      else if (playerVal < dealerVal) bjEndGame('lose');
+      else bjEndGame('push');
+    }
+  }
+  setTimeout(dealerDraw, 400);
+}
+
+function bjDouble() {
+  if (!bjState.gameActive) return;
+  if (bjState.playerHand.length !== 2) return;
+  if (state.balance < bjState.bet) {
+    showToast('❌ 余额不足，无法加倍');
+    return;
+  }
+  updateBalance(state.balance - bjState.bet);
+  bjState.bet *= 2;
+  bjState.doubled = true;
+  updateBjBalance();
+  playSfx('raise');
+
+  // Draw exactly one more card then stand
+  bjState.playerHand.push(bjState.deck.pop());
+  playSfx('card');
+  renderBjHands(false);
+
+  if (bjHandValue(bjState.playerHand) > 21) {
+    bjState.gameActive = false;
+    bjEndGame('bust');
+  } else {
+    setTimeout(() => bjStand(), 300);
+  }
+}
+
+function bjEndGame(result) {
+  document.getElementById('bj-actions').style.display = 'none';
+  renderBjHands(true);
+  const resultEl = document.getElementById('bj-result');
+  let msg = '';
+  let winAmount = 0;
+  const currentBet = bjState.bet;
+  const playerVal = bjHandValue(bjState.playerHand);
+  const isNaturalBJ = (bjState.playerHand.length === 2 && playerVal === 21);
+
+  switch(result) {
+    case 'bust':
+      msg = `💥 爆牌！(${playerVal}) 你输了 <span style="color:#e74c3c;">-${currentBet.toLocaleString()}</span>`;
+      playSfx('lose');
+      platformStats.platformProfit += currentBet;
+      break;
+    case 'dealer-bust':
+      winAmount = currentBet * 2;
+      msg = `🎉 庄家爆牌！你赢了 <span style="color:#2ecc71;">+${winAmount.toLocaleString()}</span>`;
+      playSfx('win');
+      break;
+    case 'win':
+      if (isNaturalBJ) {
+        winAmount = Math.floor(currentBet * 2.5); // BJ pays 3:2
+        msg = `🂡 Blackjack!! <span style="color:#2ecc71;">+${winAmount.toLocaleString()}</span>`;
+      } else {
+        winAmount = currentBet * 2;
+        msg = `🎉 你赢了！<span style="color:#2ecc71;">+${winAmount.toLocaleString()}</span>`;
+      }
+      playSfx('win');
+      break;
+    case 'lose':
+      msg = `😔 庄家赢 你输了 <span style="color:#e74c3c;">-${currentBet.toLocaleString()}</span>`;
+      playSfx('lose');
+      platformStats.platformProfit += currentBet;
+      break;
+    case 'push':
+      winAmount = currentBet; // Return bet
+      msg = `🤝 平局！退还下注 <span style="color:var(--gold);">${currentBet.toLocaleString()}</span>`;
+      playSfx('check');
+      break;
+  }
+
+  if (winAmount > 0) {
+    updateBalance(state.balance + winAmount);
+    const rake = Math.floor((winAmount - currentBet) * houseConfig.rakePct / 100);
+    platformStats.totalRake += rake;
+    if (result !== 'push') {
+      platformStats.platformProfit -= (winAmount - currentBet - rake);
+    }
+  }
+  platformStats.totalHands++;
+  platformStats.totalPotVolume += currentBet;
+
+  updateBjBalance();
+  resultEl.innerHTML = `<div style="font-size:18px;font-weight:700;margin-bottom:12px;">${msg}</div>
+    <button class="btn btn-gold" onclick="bjNewRound()" style="padding:10px 30px;">🔄 再来一局</button>`;
+
+  // Reset bet if doubled
+  if (bjState.doubled) bjState.bet = bjState.bet / 2;
+}
+
+function bjNewRound() {
+  document.getElementById('bj-bet-phase').style.display = 'block';
+  document.getElementById('bj-game-phase').style.display = 'none';
+  updateBjBalance();
+}
+
+/* ==============================================
+   PAGE NAVIGATION HOOKS (update balances)
+   ============================================== */
+const _origShowPage = showPage;
+showPage = function(pageId) {
+  _origShowPage(pageId);
+  if (pageId === 'slots') updateSlotsBalance();
+  if (pageId === 'blackjack') { updateBjBalance(); bjNewRound(); }
+};
 
 /* ==============================================
    ONLINE COUNT ANIMATION
