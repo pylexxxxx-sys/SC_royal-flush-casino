@@ -3711,6 +3711,352 @@ setInterval(() => {
 }, 3000);
 
 /* ==============================================
+   AI GAMBLER SIMULATION ENGINE
+   全自动赌场经济模拟：AI赌徒在后台不停地玩
+   ============================================== */
+
+// --- Gambler Personality Types (based on real behavioral research) ---
+const GAMBLER_TYPES = [
+  { type: 'whale',      label: '🐋 大鲸鱼', avgBet: 5000, riskTolerance: 0.9, loanWillingness: 0.95, quitWhenUp: 0.05, chaseFreq: 0.9, color: '#2ecc71' },
+  { type: 'addict',     label: '🎰 上瘾者', avgBet: 1000, riskTolerance: 0.8, loanWillingness: 0.99, quitWhenUp: 0.02, chaseFreq: 0.95, color: '#e74c3c' },
+  { type: 'casual',     label: '☕ 休闲玩家', avgBet: 200,  riskTolerance: 0.3, loanWillingness: 0.15, quitWhenUp: 0.4, chaseFreq: 0.2, color: '#3498db' },
+  { type: 'thrill',     label: '⚡ 刺激追求者', avgBet: 2000, riskTolerance: 0.7, loanWillingness: 0.70, quitWhenUp: 0.1, chaseFreq: 0.75, color: '#e67e22' },
+  { type: 'calculator', label: '🧮 精算师', avgBet: 500,  riskTolerance: 0.4, loanWillingness: 0.10, quitWhenUp: 0.6, chaseFreq: 0.1, color: '#9b59b6' },
+  { type: 'newbie',     label: '🐣 小白', avgBet: 100,  riskTolerance: 0.5, loanWillingness: 0.40, quitWhenUp: 0.3, chaseFreq: 0.5, color: '#1abc9c' },
+];
+
+const AI_NAMES = [
+  'Mike','Sarah','张伟','李娜','David','Emma','王芳','小明',
+  'Alex','Yuki','Pedro','Maria','陈龙','赵雪','Tom','Lisa',
+  'Jack','Sofia','刘洋','周杰','Kim','Anna','林涛','黄丽',
+  'Bob','Eve','吴强','郑美','Ryan','Mia','孙磊','朱琳',
+  'Oscar','Helen','韩冰','马超','Leo','Chloe','许文','高洁'
+];
+
+// --- AI Gambler Objects ---
+let aiGamblers = [];
+let simulationRunning = false;
+let simInterval = null;
+let simSpeed = 2000; // ms between simulation ticks
+
+function initAIGamblers() {
+  aiGamblers = [];
+  const shuffledNames = [...AI_NAMES].sort(() => Math.random() - 0.5);
+  
+  for (let i = 0; i < 20; i++) {
+    const typeInfo = GAMBLER_TYPES[Math.floor(Math.random() * GAMBLER_TYPES.length)];
+    const initialBalance = 2000 + Math.floor(Math.random() * 18000);
+    
+    aiGamblers.push({
+      id: i,
+      name: shuffledNames[i] || `Player${i}`,
+      type: typeInfo.type,
+      typeLabel: typeInfo.label,
+      color: typeInfo.color,
+      // Financials
+      balance: initialBalance,
+      initialDeposit: initialBalance,
+      totalDeposited: initialBalance,
+      totalWon: 0,
+      totalLost: 0,
+      // Loan system
+      loanBalance: 0,       // How much they owe
+      loanCount: 0,         // Times borrowed
+      maxLoanAllowed: initialBalance * 3, // Credit limit
+      loanInterest: 0.10,   // 10% interest per loan
+      loanWillingness: typeInfo.loanWillingness,
+      // Behavior
+      avgBet: typeInfo.avgBet * (0.5 + Math.random()),
+      riskTolerance: typeInfo.riskTolerance,
+      chaseFreq: typeInfo.chaseFreq,
+      quitWhenUp: typeInfo.quitWhenUp,
+      // Stats
+      gamesPlayed: 0,
+      wins: 0,
+      losses: 0,
+      currentStreak: 0,  // positive = winning, negative = losing
+      isOnline: true,
+      lastAction: '',
+      // Session
+      sessionStart: Date.now(),
+      willLeaveAfter: 10 + Math.floor(Math.random() * 50), // games before considering leaving
+    });
+  }
+}
+
+// --- Simulate one AI gambler playing one hand ---
+function simulateOnePlay(gambler) {
+  if (!gambler.isOnline) return;
+  
+  // Decide bet size based on personality
+  let betSize = Math.floor(gambler.avgBet * (0.5 + Math.random()));
+  
+  // Chase behavior: losing streak → bet bigger
+  if (gambler.currentStreak < -2 && Math.random() < gambler.chaseFreq) {
+    betSize = Math.floor(betSize * (1.5 + Math.abs(gambler.currentStreak) * 0.3));
+  }
+  
+  // Cap bet at balance
+  betSize = Math.min(betSize, gambler.balance);
+  if (betSize < 10) {
+    // Broke! Try to get a loan
+    attemptLoan(gambler);
+    if (gambler.balance < 10) {
+      gambler.isOnline = false;
+      gambler.lastAction = '💸 输光离场';
+      return;
+    }
+    betSize = Math.min(Math.floor(gambler.avgBet * 0.5), gambler.balance);
+  }
+  
+  // Pick a game randomly
+  const game = ['poker', 'slots', 'blackjack'][Math.floor(Math.random() * 3)];
+  
+  // House edge simulation: platform wins ~55-65% of the time
+  const houseEdge = 0.55 + (houseConfig.loserPct / 100) * 0.15;
+  const won = Math.random() > houseEdge;
+  
+  // Calculate outcome
+  const rake = Math.floor(betSize * houseConfig.rakePct / 100);
+  let netResult = 0;
+  
+  if (won) {
+    // Win: get back bet + winnings (minus rake)
+    const multiplier = game === 'slots' ? (1 + Math.random() * 4) : (1 + Math.random() * 1.5);
+    const winnings = Math.floor(betSize * multiplier) - rake;
+    gambler.balance += winnings;
+    gambler.totalWon += winnings;
+    gambler.wins++;
+    gambler.currentStreak = Math.max(1, gambler.currentStreak + 1);
+    netResult = winnings;
+    gambler.lastAction = `🟢 ${game} 赢 +${winnings.toLocaleString()}`;
+  } else {
+    // Lose: lose the bet
+    gambler.balance -= betSize;
+    gambler.totalLost += betSize;
+    gambler.losses++;
+    gambler.currentStreak = Math.min(-1, gambler.currentStreak - 1);
+    netResult = -betSize;
+    gambler.lastAction = `🔴 ${game} 输 -${betSize.toLocaleString()}`;
+    
+    // Platform profit: lost bet minus any costs
+    platformStats.platformProfit += betSize;
+  }
+  
+  // Platform always gets rake
+  platformStats.totalRake += rake;
+  platformStats.totalPotVolume += betSize;
+  platformStats.totalHands++;
+  
+  gambler.gamesPlayed++;
+  
+  // Update player tracking data
+  const pd = getOrCreatePlayerData(gambler.name, 'ai-sim');
+  pd.totalHands++;
+  pd.netProfit += netResult;
+  if (won) pd.wins++; else pd.losses++;
+  pd.totalBet += betSize;
+  
+  // Record in hand history
+  platformStats.handHistory.unshift({
+    id: platformStats.totalHands,
+    winner: won ? gambler.name : '庄家',
+    handName: game === 'poker' ? '德州' : game === 'slots' ? '老虎机' : '21点',
+    pot: betSize,
+    rake: rake,
+    participants: gambler.name,
+    controlled: true,
+    time: new Date().toLocaleTimeString(),
+  });
+  if (platformStats.handHistory.length > 100) platformStats.handHistory.pop();
+  
+  platformStats.revenueHistory.push(won ? -(netResult - rake) : betSize);
+  if (platformStats.revenueHistory.length > 20) platformStats.revenueHistory.shift();
+  
+  // Should this gambler leave?
+  checkGamblerLeave(gambler);
+}
+
+// --- Loan System ---
+function attemptLoan(gambler) {
+  if (Math.random() > gambler.loanWillingness) {
+    gambler.lastAction = '🚶 拒绝借款，准备离场';
+    gambler.isOnline = false;
+    return;
+  }
+  
+  const availableCredit = gambler.maxLoanAllowed - gambler.loanBalance;
+  if (availableCredit < 500) {
+    gambler.lastAction = '🚫 信用额度用尽';
+    gambler.isOnline = false;
+    return;
+  }
+  
+  // Loan amount: 20-50% of their credit limit
+  const loanAmount = Math.floor(availableCredit * (0.2 + Math.random() * 0.3));
+  const interest = Math.floor(loanAmount * gambler.loanInterest);
+  
+  gambler.balance += loanAmount;
+  gambler.loanBalance += loanAmount + interest;
+  gambler.loanCount++;
+  gambler.totalDeposited += loanAmount;
+  gambler.lastAction = `💳 借款 ${loanAmount.toLocaleString()} (利息${interest.toLocaleString()})`;
+  
+  // Platform earns the interest immediately
+  platformStats.platformProfit += interest;
+}
+
+// --- Should gambler leave? ---
+function checkGamblerLeave(gambler) {
+  if (gambler.gamesPlayed < gambler.willLeaveAfter) return;
+  
+  const netProfit = gambler.balance - gambler.initialDeposit + gambler.loanBalance;
+  
+  // Winners might leave (cash out)
+  if (netProfit > 0 && Math.random() < gambler.quitWhenUp * 0.3) {
+    gambler.isOnline = false;
+    gambler.lastAction = '🏃 赢够了走人';
+    return;
+  }
+  
+  // Big losers with no more credit leave
+  if (gambler.balance < gambler.avgBet * 0.5 && gambler.loanBalance >= gambler.maxLoanAllowed * 0.8) {
+    gambler.isOnline = false;
+    gambler.lastAction = '😭 彻底输光';
+    return;
+  }
+  
+  // Random chance to leave after extended play
+  if (gambler.gamesPlayed > gambler.willLeaveAfter * 2 && Math.random() < 0.1) {
+    gambler.isOnline = false;
+    gambler.lastAction = '👋 玩累了走人';
+  }
+}
+
+// --- Respawn offline gamblers (new players enter) ---
+function respawnGamblers() {
+  aiGamblers.forEach(g => {
+    if (!g.isOnline && Math.random() < 0.15) {
+      // New player takes this slot
+      const typeInfo = GAMBLER_TYPES[Math.floor(Math.random() * GAMBLER_TYPES.length)];
+      const newBalance = 2000 + Math.floor(Math.random() * 18000);
+      const newName = AI_NAMES[Math.floor(Math.random() * AI_NAMES.length)];
+      
+      g.name = newName;
+      g.type = typeInfo.type;
+      g.typeLabel = typeInfo.label;
+      g.color = typeInfo.color;
+      g.balance = newBalance;
+      g.initialDeposit = newBalance;
+      g.totalDeposited = newBalance;
+      g.totalWon = 0;
+      g.totalLost = 0;
+      g.loanBalance = 0;
+      g.loanCount = 0;
+      g.maxLoanAllowed = newBalance * 3;
+      g.loanWillingness = typeInfo.loanWillingness;
+      g.avgBet = typeInfo.avgBet * (0.5 + Math.random());
+      g.riskTolerance = typeInfo.riskTolerance;
+      g.chaseFreq = typeInfo.chaseFreq;
+      g.quitWhenUp = typeInfo.quitWhenUp;
+      g.gamesPlayed = 0;
+      g.wins = 0;
+      g.losses = 0;
+      g.currentStreak = 0;
+      g.isOnline = true;
+      g.lastAction = '🆕 新玩家入场';
+      g.willLeaveAfter = 10 + Math.floor(Math.random() * 50);
+      g.sessionStart = Date.now();
+    }
+  });
+}
+
+// --- Main Simulation Loop ---
+function simTick() {
+  // Each tick: 2-5 random online gamblers play a hand
+  const onlineGamblers = aiGamblers.filter(g => g.isOnline);
+  const numActions = Math.min(onlineGamblers.length, 2 + Math.floor(Math.random() * 4));
+  
+  const shuffled = [...onlineGamblers].sort(() => Math.random() - 0.5);
+  for (let i = 0; i < numActions; i++) {
+    simulateOnePlay(shuffled[i]);
+  }
+  
+  // Occasionally respawn
+  if (Math.random() < 0.2) respawnGamblers();
+  
+  // Recalculate fate scores
+  recalculateFateScores();
+  
+  // Update dashboard if visible
+  if (state.page === 'admin') refreshAdminDashboard();
+}
+
+function startSimulation() {
+  if (simulationRunning) return;
+  simulationRunning = true;
+  initAIGamblers();
+  simInterval = setInterval(simTick, simSpeed);
+}
+
+function stopSimulation() {
+  simulationRunning = false;
+  if (simInterval) { clearInterval(simInterval); simInterval = null; }
+}
+
+// --- Render AI Gamblers Table in Dashboard ---
+function renderGamblersTable() {
+  const tbody = document.getElementById('admin-player-tbody');
+  if (!tbody) return;
+  
+  // Combine AI gamblers + player data
+  const rows = aiGamblers.map(g => {
+    const netPL = g.totalWon - g.totalLost;
+    const statusClass = g.isOnline ? (netPL >= 0 ? 'winning' : 'losing') : 'neutral';
+    const statusText = !g.isOnline ? '离线' : (netPL >= 0 ? '赢钱中' : '输钱中');
+    const loanBar = g.loanBalance > 0 ? 
+      `<span style="color:#e74c3c;font-size:11px;">欠${g.loanBalance.toLocaleString()}</span>` : 
+      '<span style="color:var(--text-muted);font-size:11px;">无贷款</span>';
+    
+    return `<tr style="${!g.isOnline ? 'opacity:0.4;' : ''}">
+      <td><span style="color:${g.color};">${g.isOnline ? '🟢' : '⚫'}</span> ${g.name}</td>
+      <td style="font-size:11px;">${g.typeLabel}</td>
+      <td>${g.gamesPlayed}</td>
+      <td style="color:#2ecc71;">${g.wins}</td>
+      <td style="color:#e74c3c;">${g.losses}</td>
+      <td>${g.gamesPlayed > 0 ? Math.round(g.wins/g.gamesPlayed*100) : 0}%</td>
+      <td style="font-weight:700;color:${netPL >= 0 ? '#2ecc71' : '#e74c3c'};">${netPL >= 0 ? '+' : ''}${netPL.toLocaleString()}</td>
+      <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+      <td>${loanBar}</td>
+    </tr>`;
+  }).join('');
+  
+  tbody.innerHTML = rows;
+}
+
+// Override refreshAdminDashboard to include gamblers
+const _origRefresh = refreshAdminDashboard;
+refreshAdminDashboard = function() {
+  _origRefresh();
+  renderGamblersTable();
+  
+  // Update online count
+  const onlineCount = aiGamblers.filter(g => g.isOnline).length;
+  document.getElementById('kpi-total-players').textContent = onlineCount + ' / ' + aiGamblers.length;
+  document.getElementById('kpi-active').textContent = onlineCount + ' 在线';
+  
+  // Update total loan stats
+  const totalLoans = aiGamblers.reduce((sum, g) => sum + g.loanBalance, 0);
+  const loanChangeEl = document.getElementById('kpi-revenue-change');
+  if (loanChangeEl) {
+    loanChangeEl.textContent = `💳 贷款利润: ${totalLoans.toLocaleString()}`;
+  }
+};
+
+// --- Auto-start simulation when page loads ---
+startSimulation();
+
+/* ==============================================
    INIT
    ============================================== */
 updateBalance(state.balance);
