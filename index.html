@@ -1791,7 +1791,6 @@ function refreshAdminDashboard() {
   document.getElementById('kpi-avg-profit').textContent = avgProfit.toLocaleString();
 
   // Distribution bars
-  const allPlayers = Object.values(platformStats.playerData);
   const winners = allPlayers.filter(p => p.netProfit > 0).length;
   const losers = allPlayers.filter(p => p.netProfit < 0).length;
   const neutral = allPlayers.filter(p => p.netProfit === 0).length;
